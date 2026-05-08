@@ -24,13 +24,13 @@ The script is a [uv](https://github.com/astral-sh/uv) self-contained script
 (its only dependency is `openpyxl`):
 
 ```
-./move_comments.py input.xlsx [output.xlsx]
+./xlsx_move_comments_to_inside_cells.py input.xlsx [output.xlsx]
 ```
 
 Or with plain Python after `pip install openpyxl`:
 
 ```
-python move_comments.py input.xlsx [output.xlsx]
+python xlsx_move_comments_to_inside_cells.py input.xlsx [output.xlsx]
 ```
 
 ## License

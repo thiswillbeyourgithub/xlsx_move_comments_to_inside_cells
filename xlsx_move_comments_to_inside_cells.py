@@ -206,7 +206,7 @@ def _strip_threaded_parts(xlsx_path: Path) -> None:
 
 def main() -> int:
     if len(sys.argv) < 2:
-        print("usage: move_comments.py <input.xlsx> [output.xlsx]", file=sys.stderr)
+        print("usage: xlsx_move_comments_to_inside_cells.py <input.xlsx> [output.xlsx]", file=sys.stderr)
         return 2
     src = Path(sys.argv[1]).expanduser().resolve()
     if not src.exists():
