@@ -8,7 +8,7 @@ the cell's own text content.
 
 Modern Excel and Google Sheets store comments as **threaded comments**, in a
 separate part of the `.xlsx` archive (`xl/threadedComments/`). Several xlsx
-viewers — most notably the one bundled with Nextcloud — do not render
+viewers — most notably the one bundled with Nextcloud when rendering for smartphones — do not render
 threaded comments at all, so the information is silently invisible when you
 open the file there. Legacy comments are usually rendered, but as floating
 popups that are easy to miss and don't survive copy/paste well.
