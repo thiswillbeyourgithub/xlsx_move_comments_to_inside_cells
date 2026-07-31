@@ -107,6 +107,23 @@ def extract_threaded_comments(xlsx_path: Path) -> dict[str, dict[str, list[str]]
     return out
 
 
+def _anchor_cell(ws, ref: str):
+    """
+    Return the writable cell backing `ref`.
+
+    A comment can be anchored on a cell that lives inside a merged range: only
+    the top-left cell of that range holds the value, every other cell of the
+    range is a read-only MergedCell (assigning .value raises AttributeError).
+    """
+    coord = ref.split(":")[0]
+    col_letter, row = coordinate_from_string(coord)
+    col = column_index_from_string(col_letter)
+    for rng in ws.merged_cells.ranges:
+        if rng.min_row <= row <= rng.max_row and rng.min_col <= col <= rng.max_col:
+            return ws.cell(row=rng.min_row, column=rng.min_col)
+    return ws[coord]
+
+
 def merge_into_cells(xlsx_path: Path, out_path: Path, autosize: bool = True) -> None:
     threaded = extract_threaded_comments(xlsx_path)
     wb = openpyxl.load_workbook(xlsx_path)
@@ -121,24 +138,33 @@ def merge_into_cells(xlsx_path: Path, out_path: Path, autosize: bool = True) -> 
                 if cell.comment is not None:
                     refs_to_visit.add(cell.coordinate)
 
-        for ref in refs_to_visit:
-            # expand merged-range refs (e.g. "A1:B2") to top-left
-            target_ref = ref.split(":")[0]
-            cell = ws[target_ref]
+        # several refs can resolve to the same writable cell (merged ranges), so
+        # collect the texts per target cell before writing anything
+        collected: dict[str, list[str]] = {}
+        for ref in sorted(refs_to_visit):
+            target = _anchor_cell(ws, ref)
+            texts = collected.setdefault(target.coordinate, [])
+            source = ws[ref.split(":")[0]]
+            if source.comment is not None:
+                legacy = _clean_comment_text(source.comment.text or "")
+                if legacy:
+                    texts.append(legacy)
+                source.comment = None
+            for t in ws_threaded.get(ref, []):
+                cleaned = _clean_comment_text(t)
+                if cleaned:
+                    texts.append(cleaned)
+
+        for coord, texts in collected.items():
+            if not texts:
+                continue
+            cell = ws[coord]
             parts: list[str] = []
             existing = "" if cell.value is None else str(cell.value)
             if existing:
                 parts.append(existing)
-            if cell.comment is not None:
-                legacy = _clean_comment_text(cell.comment.text or "")
-                if legacy:
-                    parts.append(f"[comment] {legacy}")
-                cell.comment = None
-            for t in ws_threaded.get(ref, []):
-                cleaned = _clean_comment_text(t)
-                if cleaned:
-                    parts.append(f"[comment] {cleaned}")
-            cell.value = "\n".join(parts) if parts else cell.value
+            parts.extend(f"[comment] {t}" for t in texts)
+            cell.value = "\n".join(parts)
             cell.alignment = cell.alignment.copy(wrap_text=True)
 
         if autosize:
